@@ -1,0 +1,70 @@
+
+name: Build Rat Attack APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair arquivos do projeto
+        run: |
+          set -e
+          if [ ! -f "rat-attack-github-upload.zip" ]; then
+            echo "ERRO: ZIP não encontrado na raiz do repositório."
+            ls -la
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -o rat-attack-github-upload.zip -d extracted
+          cp -R extracted/. .
+
+          echo "Arquivos extraídos:"
+          ls -la
+          test -f app/build.gradle
+          test -f app/src/main/AndroidManifest.xml
+
+      - name: Compilar APK
+        run: |
+          set -o pipefail
+          gradle --no-daemon :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Salvar APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rat-Attack-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Salvar relatório de erros
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rat-Attack-Diagnostico
+          path: |
+            build.log
+            app/build/reports/
+            app/build/outputs/logs/
+          if-no-files-found: ignore
+          
