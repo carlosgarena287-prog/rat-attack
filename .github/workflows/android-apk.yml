@@ -30,17 +30,15 @@ jobs:
       - name: Extrair arquivos do projeto
         run: |
           set -e
-          if [ ! -f "rat-attack-github-upload.zip" ]; then
-            echo "ERRO: ZIP não encontrado na raiz do repositório."
-            ls -la
-            exit 1
+          unzip -o rat-attack-github-upload.zip -d extracted
+
+          if [ -d "extracted/rat-attack" ]; then
+            cp -R extracted/rat-attack/. .
+          else
+            cp -R extracted/. .
           fi
 
-          mkdir -p extracted
-          unzip -o rat-attack-github-upload.zip -d extracted
-          cp -R extracted/. .
-
-          echo "Arquivos extraídos:"
+          echo "Conferindo arquivos:"
           ls -la
           test -f app/build.gradle
           test -f app/src/main/AndroidManifest.xml
