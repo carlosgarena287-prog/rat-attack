@@ -22,40 +22,51 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Preparar Gradle 8.9
+      - name: Preparar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Encontrar e extrair ZIP
+      - name: Extrair projeto e preservar arquivos atualizados
         run: |
           set -e
 
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname "*.zip" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "ERRO: Nenhum arquivo ZIP encontrado na raiz do repositorio."
-            echo "Arquivos disponiveis:"
-            ls -la
+            echo "ERRO: ZIP nao encontrado."
             exit 1
           fi
-
-          echo "ZIP encontrado: $ZIP_FILE"
 
           mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
 
           if [ -d "extracted/rat-attack" ]; then
-            cp -R extracted/rat-attack/. .
+            PROJECT_DIR="extracted/rat-attack"
           else
-            cp -R extracted/. .
+            PROJECT_DIR="extracted"
           fi
 
-          echo "Conferindo arquivos:"
-          ls -la
+          # Preserva os arquivos editados diretamente no GitHub
+          if [ -d "app" ]; then
+            cp -R app/. "$PROJECT_DIR/app/"
+          fi
 
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
+          # Copia o projeto preparado para a raiz
+          cp -R "$PROJECT_DIR"/. .
+
+          echo "Conferindo a classe do servico:"
+          find app/src/main/java -name "*.kt"
+
+          grep -n "class RatOverlayService" \
+            app/src/main/java/com/ratattack/app/RatOverlayService.kt
+
+          grep -n "^package com.ratattack.app" \
+            app/src/main/java/com/ratattack/app/RatOverlayService.kt
+
+          test -f app/src/main/java/com/ratattack/app/MainActivity.kt
+          test -f app/src/main/java/com/ratattack/app/RatOverlayService.kt
+          test -f app/src/main/java/com/ratattack/app/RatView.kt
 
       - name: Compilar APK
         run: |
